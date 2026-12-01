@@ -3,7 +3,7 @@ title           : "Preregistration Deviations Table (Willroth et al., 2024)"
 shorttitle      : "My preregistration deviations table"
 date            : "`r Sys.setlocale('LC_TIME', 'C'); format(Sys.time(), '%d\\\\. %B %Y')`"
 
-author:
+author: 
   - name        : First Author
     affiliation : 1
   - name        : Second Author
@@ -14,25 +14,24 @@ affiliation:
     institution : First institution
   - id          : 2
     institution : Second institution
+    
 
-bibliography   : "r-references.bib"
-nocite         : |
-  @willroth2024
-
-floatsintext   : yes
 header-includes:
-  - \usepackage{multirow}
-  - \usepackage{booktabs}
-  - \usepackage{array}
-  - \usepackage{pdflscape}
+- \usepackage{booktabs}
+- \usepackage{pdflscape}
+- \usepackage{tabularray}
 
-output: papaja::apa6_pdf
+output: prereg::prereg_pdf
 ---
 
 ```{r setup, include=FALSE}
 library("tibble")
 library("glue")
-library("papaja")
+library("tinytable")
+library("prereg")
+
+# Allowed categories for preregistration deviations and unregistered steps
+
 type_levels <- c(
   "Study design",
   "Inclusion/exclusion criteria",
@@ -61,126 +60,120 @@ timing_levels <- c(
   "After data access",
   "After results known"
 )
-
 ```
 
-```{r deviations-table}
-# Jede Zeile = eine Abweichung. Details-Spalte: Type / Reason / Timing,
-# getrennt durch \\newline (Werte stammen aus den *_levels oben).
+```{r deviations-table, echo=FALSE}
+
+# Each row in `dev_table` represents a single preregistration deviation
+# The details column is separated in Type, Reason and Timing
+# Values are indexed from `type_levels`, `reason_levels`, and `timing_levels` defined in the `setup` chunk above.
+
 dev_table <- tribble(
   ~`No.`, ~`Details`, ~`Original Wording`, ~`Description`, ~`Reader Impact`,
+  
   "1",
   glue("Type: {type_levels[3]} \\newline Reason: {reason_levels[1]} \\newline Timing: {timing_levels[3]}"),
   "Provide the wording from the original preregistration, or a description of what the original preregistration plan was.",
   "Provide a narrative description and justification for the deviation.",
   "Provide a narrative description of whether and how the deviation should affect the readers’ interpretation of the study and/or results.",
+  
   "2",
   glue("Type: {type_levels[1]} \\newline Reason: {reason_levels[1]} \\newline Timing: {timing_levels[1]}"),
-  "", "", "",
+  "", 
+  "", 
+  "",
+  
   "3",
   glue("Type: {type_levels[1]} \\newline Reason: {reason_levels[1]} \\newline Timing: {timing_levels[1]}"),
-  "", "", ""
+  "", 
+  "", 
+  ""
 )
 ```
 
-```{r unregistered-table}
+```{r unregistered-table, echo=FALSE}
 unreg_table <- tribble(
   ~`No.`, ~`Details`, ~`Original Wording`, ~`Description`, ~`Reader Impact`,
+ 
   "1",
   glue("Type: {type_levels[6]} \\newline Timing: {timing_levels[3]}"),
   "If applicable, provide the wording from the original preregistration that was unregistered or not specific enough. If the issue was not addressed in the preregistration at all, please note that here as well.",
   "Provide a narrative description of how the unregistered step was handled, and a justification for that approach.",
   "Provide a narrative description of whether and how the unregistered step should affect the readers’ interpretation of the study and/or results.",
+ 
   "2",
   glue("Type: {type_levels[1]} \\newline Timing: {timing_levels[1]}"),
-  "", "", "",
+  "", 
+  "", 
+  "",
+  
   "3",
   glue("Type: {type_levels[1]} \\newline Timing: {timing_levels[1]}"),
-  "", "", ""
+  "", 
+  "", 
+  ""
 )
 ```
 
 ```{r render-tables, results='asis', echo=FALSE}
-# Breite der drei Textspalten
-breite <- "5.0cm"
+make_rows <- function(tbl) {
+  res <- list()
 
-# Macht aus einem tribble die LaTeX-Zeilen für die Tabelle.
-# Pro Eintrag gibt es eine Zeile je Detail (Type, Reason, Timing),
-# Nummer und Texte gehen über alle diese Zeilen.
-tabellenzeilen <- function(tbl) {
-  zeilen <- c()
+  for (i in seq_len(nrow(tbl))) {
+    lines <- trimws(unlist(strsplit(as.character(tbl$Details[i]), "\\newline", fixed = TRUE)))
+    lines <- lines[lines != ""]
+    n <- length(lines)
 
-  for (r in 1:nrow(tbl)) {
-    nr      <- tbl[[1]][r]
-    details <- strsplit(as.character(tbl[[2]][r]), "\\newline", fixed = TRUE)[[1]]
-    details <- trimws(details)
-    texte   <- as.character(c(tbl[[3]][r], tbl[[4]][r], tbl[[5]][r]))
-    n       <- length(details)
-
-    # je länger der Text, desto höher muss die Zeile sein
-    hoehe   <- max(1.5, max(nchar(texte)) / 27 / n + 0.3)
-    stuetze <- sprintf("\\rule[-%.2f\\baselineskip]{0pt}{%.2f\\baselineskip}", hoehe / 2, hoehe)
-
-    for (i in 1:n) {
-      label <- sub(":.*", "", details[i])
-      wert  <- trimws(sub("^[^:]*:", "", details[i]))
-      wert  <- gsub("/", "/\\\\allowbreak ", wert)  # Umbruch nach "/" erlauben
-
-      if (i == 1) {
-        nummer  <- sprintf("\\multirow[t]{%d}{*}{%s}", n, nr)
-        spalten <- ifelse(nchar(texte) > 0,
-                          sprintf("\\multirow[t]{%d}{%s}{\\raggedright\\itshape %s}", n, breite, texte),
-                          "")
-      } else {
-        nummer  <- ""
-        spalten <- c("", "", "")
-      }
-
-      zeile <- paste(c(nummer, paste0(label, stuetze), wert, spalten), collapse = " & ")
-      linie <- if (i < n) "\\cline{2-3}" else "\\hline"
-      zeilen <- c(zeilen, paste0(zeile, " \\\\", linie))
-    }
+    res[[i]] <- data.frame(
+      `No.` = c(tbl$`No.`[i], rep("", n - 1)),
+      Field = sub(":.*", "", lines),
+      Value = trimws(sub("^[^:]*:", "", lines)),
+      `Original Wording` = c(tbl$`Original Wording`[i], rep("", n - 1)),
+      Description = c(tbl$Description[i], rep("", n - 1)),
+      `Reader Impact` = c(tbl$`Reader Impact`[i], rep("", n - 1)),
+      check.names = FALSE
+    )
   }
 
-  zeilen
+  do.call(rbind, res)
 }
 
-# Titel und Spaltenüberschriften
-kopf <- function(titel, beschreibung) {
-  c("\\specialrule{1.2pt}{0pt}{0pt}",
-    paste0("\\multicolumn{6}{l}{\\textbf{", titel, "}} \\\\"),
-    "\\hline",
-    paste0("\\multicolumn{1}{c|}{\\#} & \\multicolumn{2}{c|}{Details} & ",
-           "\\multicolumn{1}{c|}{Original Wording} & ",
-           "\\multicolumn{1}{c|}{", beschreibung, "} & ",
-           "\\multicolumn{1}{c}{Reader Impact} \\\\"),
-    "\\hline")
-}
+# Shared table note and relative column widths across all 6 columns
 
-# Spaltenformat: Nummer, Label, Wert, 3 Textspalten
-sp <- function(b) paste0(">{\\raggedright\\arraybackslash}p{", b, "}")
-spaltenformat <- paste("c", sp("1.5cm"), sp("3.6cm"), sp(breite), sp(breite), sp(breite), sep = "|")
+tab_note <- "Choose one characteristic for each dropdown menu. If more than one type or reason apply to the same deviation, replace the dropdown menu with details. Provide one deviation per row, and add or delete rows as needed."
+rows <- c(0.04, 0.09, 0.15, 0.24, 0.24, 0.24)
 
-note <- paste("\\textit{Note.} Choose one characteristic for each dropdown menu.",
-              "If more than one type or reason apply to the same deviation, then replace the dropdown menu with details.",
-              "Provide one deviation per row, and add or delete rows as needed.")
 
-cat(
-  "\\begin{landscape}\\begin{table}[!htbp]",
-  "\\caption{Summary of preregistration deviations and unregistered steps.}",
-  "{\\setlength{\\tabcolsep}{3pt}\\renewcommand{\\arraystretch}{1.1}\\renewcommand{\\baselinestretch}{1}\\scriptsize",
-  paste0("\\begin{tabular}{", spaltenformat, "}"),
-  kopf("Deviations", "Deviation Description"),
-  tabellenzeilen(dev_table),
-  kopf("Unregistered Steps", "Unregistered Step Description"),
-  tabellenzeilen(unreg_table),
-  "\\specialrule{1.2pt}{0pt}{0pt}",
-  "\\end{tabular}}",
-  "\\par\\vspace{4pt}",
-  paste0("{\\renewcommand{\\baselinestretch}{1}\\footnotesize\\noindent ", note, "\\par}"),
-  "\\end{table}\\end{landscape}",
-  sep = "\n"
-)
+# Wrap both tables in landscape mode with suppressed running headers and small font
+
+cat("\\begin{landscape}\\pagestyle{empty}{\\scriptsize\n")
+
+
+# Page 1: Deviations table
+
+tt(make_rows(dev_table), width = rows, notes = tab_note) |>
+  group_tt(i = list("Deviations" = 1)) |>
+  style_tt(i = "groupi", bold = TRUE, line = "bt") |>
+  style_tt(j = 1, align = "c") |>
+  style_tt(j = 2:6, align = "l") |>
+  style_tt(j = 4:6, italic = TRUE)
+
+
+# Start a new page so the second table sits on its own page
+
+cat("\n\\clearpage\n\n")
+
+
+# Start a new page so the second table sits on its own page
+
+tt(make_rows(unreg_table), width = rows, notes = tab_note) |>
+  group_tt(i = list("Unregistered Steps" = 1)) |>
+  style_tt(i = "groupi", bold = TRUE, line = "bt") |>
+  style_tt(j = 1, align = "c") |>
+  style_tt(j = 2:6, align = "l") |>
+  style_tt(j = 4:6, italic = TRUE)
+
+cat("\n}\\clearpage\\end{landscape}\n")
 ```
 
 # References
