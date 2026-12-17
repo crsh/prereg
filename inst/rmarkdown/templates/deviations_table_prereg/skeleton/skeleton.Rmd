@@ -25,15 +25,13 @@ header-includes:
 output: prereg::prereg_pdf
 ---
 
-```{r setup, include=FALSE}
+```{r setup, includ = FALSE}
 library("tibble")
 library("tinytable")
-library("prereg")
 library("tidyr")
 library ("dplyr")
 
 # Allowed categories for preregistration deviations and unregistered steps
-
 type_levels <- c(
   "Study design",
   "Inclusion/exclusion criteria",
@@ -64,8 +62,7 @@ timing_levels <- c(
 )
 ```
 
-```{r deviations-table, echo=FALSE}
-
+```{r deviations-table, echo = FALSE}
 # Each row in `dev_table` represents a single preregistration deviation
 # The details column is separated in Type, Reason and Timing
 # Values are indexed from `type_levels`, `reason_levels`, and `timing_levels` defined in the `setup` chunk above.
@@ -74,7 +71,7 @@ dev_table <- tribble(
   ~`No.`, ~`Details`, ~`Original Wording`, ~`Description`, ~`Reader Impact`,
   
   "1",
-  list (
+  list(
     "Type" = type_levels[3],
     "Reason" = reason_levels[3],
     "Timing" = timing_levels[3]
@@ -84,13 +81,13 @@ dev_table <- tribble(
   "Provide a narrative description of whether and how the deviation should affect the readers’ interpretation of the study and/or results.",
   
   "2",
-  list (
+  list(
     "Type" = type_levels[1],
     "Reason" = reason_levels[1],
     "Timing" = timing_levels[1]
   ),
-  "", 
-  "", 
+  "",
+  "",
   "",
   
   "3",
@@ -99,13 +96,13 @@ dev_table <- tribble(
     "Reason" = reason_levels[1],
     "Timing" = timing_levels[1]
   ),
-  "", 
-  "", 
+  "",
+  "",
   ""
 )
 ```
 
-```{r unregistered-table, echo=FALSE}
+```{r unregistered-table, echo = FALSE}
 # Each row in `unreg_table` represents a single preregistration deviation
 # The details column is separated in Type and Timing
 # Values are indexed from `type_levels` and `timing_levels` defined in the `setup` chunk above.
@@ -120,15 +117,15 @@ unreg_table <- tribble(
   ),
   "If applicable, provide the wording from the original preregistration that was unregistered or not specific enough. If the issue was not addressed in the preregistration at all, please note that here as well.",
   "Provide a narrative description of how the unregistered step was handled, and a justification for that approach.",
-  "Provide a narrative description of whether and how the unregistered step should affect the readers’ interpretation of the study and/or results.",
+  "Provide a narrative description of whether and how the unregistered step should affect the readers' interpretation of the study and/or results.",
  
   "2",
   list(
     "Type" = type_levels[1],
     "Timing" = timing_levels[1]
   ),
-  "", 
-  "", 
+  "",
+  "",
   "",
   
   "3",
@@ -136,21 +133,18 @@ unreg_table <- tribble(
     "Type" = type_levels[1],
     "Timing" = timing_levels[1]
   ),
-  "", 
-  "", 
+  "",
+  "",
   ""
 )
 ```
 \newpage
 ```{r render-tables, echo=FALSE}
-# 
-dev_rows<- dev_table |>
-  unnest_longer(Details)
+dev_rows <- unnest_longer(dev_table, Details)
 
-unreg_rows<- unreg_table |>
-  unnest_longer(Details)
+unreg_rows <- unnest_longer(unreg_table, Details)
 
-all_rows<- bind_rows (dev_rows, unreg_rows)
+all_rows <- bind_rows(dev_rows, unreg_rows)
 names(all_rows) <- c(
   "No.",
   "Details",
@@ -160,12 +154,12 @@ names(all_rows) <- c(
   "Reader Impact"
 )
 
-complete_tab<- tt (
+complete_tab <- tt(
   all_rows,
-  width= c(0.04, 0.09, 0.15, 0.24, 0.24, 0.24),
+  width = c(0.04, 0.09, 0.15, 0.24, 0.24, 0.24),
   theme = "grid",
   notes = paste("Choose one characteristic for each dropdown menu. If more than one type or reason apply to the same deviation,replace the dropdown menu with details.Provide one deviation per row, and add or delete rows as needed.")
-  )|>
+) |>
   style_tt(i = 0, j = 2, colspan = 2, align = "c", bold = TRUE) |>
   style_tt(i = 0, j = c(1, 4, 5, 6), align = "c", bold = TRUE) |>
   group_tt(
@@ -174,24 +168,23 @@ complete_tab<- tt (
       "Unregistered Steps" = nrow(dev_rows) + 1
     )
   ) |>
-  style_tt(j=1, bold = TRUE) |>
-  
+  style_tt(j = 1, bold = TRUE) |>
   style_tt(i = c(2, 5, 8), j = c(1, 4, 5, 6), rowspan = 3, vertical = "t") |>
   style_tt(i = c(12, 14, 16), j = c(1, 4, 5, 6), rowspan = 2, vertical = "t") |>
-
   style_tt(j = 1:6, align = "l") |>
-  style_tt(i=2:18, j = 4:6, italic = TRUE) |>
+  style_tt(i = 2:18, j = 4:6, italic = TRUE) |>
   style_tt(fontsize = 0.85) |>
-
   theme_latex(multipage = TRUE, rowhead = 1)
 ```
+
 \begin{landscape}
-```{r print table, results= 'asis', echo= FALSE}
+
+```{r print-table, results = "asis", echo = FALSE}
 complete_tab
 ```
+
 \end{landscape}
 \newpage
-
 
 # References
 ## 
@@ -200,4 +193,3 @@ complete_tab
 \setlength{\leftskip}{-1in}
 \setlength{\parskip}{8pt}
 \noindent
-
